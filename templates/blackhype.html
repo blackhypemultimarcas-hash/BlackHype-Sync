@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BlackHype — Sync Panel</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0d14;--surf:#0f1520;--surf2:#141e2e;--surf3:#192438;
+  --bdr:#263044;--text:#e2e8f0;--muted:#5a7298;
+  --s1:#e2e8f0;--s1a:rgba(226,232,240,.13);--s1b:rgba(226,232,240,.28);
+  --s2:#4a9eff;--s2a:rgba(74,158,255,.13);--s2b:rgba(74,158,255,.28);
+  --accent:#e2e8f0;--accenta:rgba(226,232,240,.18);
+  --ok:#22c55e;--err:#ef4444;--warn:#f59e0b;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;display:flex;flex-direction:column}
+
+/* ── Header ── */
+header{
+  flex-shrink:0;display:flex;align-items:center;gap:10px;
+  padding:0 16px;height:46px;
+  background:linear-gradient(90deg,#000000 0%,#1a1a1a 50%,#333333 100%);
+  border-bottom:3px solid var(--accent);
+  z-index:50;
+}
+.logo{font-size:15px;font-weight:700;letter-spacing:.4px;margin-right:auto;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.logo em{color:#fff;font-style:normal;opacity:.85}
+.logo-flag{font-size:18px;margin-right:4px}
+
+/* ── Buttons ── */
+.btn{padding:6px 13px;border-radius:6px;border:none;font-size:12px;font-weight:500;cursor:pointer;transition:opacity .15s;white-space:nowrap}
+.btn:hover:not(:disabled){opacity:.8}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.btn-green{background:var(--s1);color:#1a1200;font-weight:600}
+.btn-red{background:var(--s2);color:#fff}
+.btn-accent{background:var(--accent);color:#1a1200;font-weight:600}
+.btn-danger{background:var(--err);color:#fff}
+.btn-sm{padding:4px 10px;font-size:11px}
+
+/* ── Body layout ── */
+.body-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.stores-row{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0;overflow:hidden}
+.bottom-panel{flex-shrink:0;height:260px;border-top:2px solid var(--bdr);display:flex;flex-direction:column;background:var(--surf)}
+
+/* ── Store panel ── */
+.store-panel{display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--bdr)}
+.store-panel:last-child{border-right:none}
+
+.panel-head{
+  flex-shrink:0;display:flex;align-items:center;gap:8px;
+  padding:8px 12px;border-bottom:1px solid var(--bdr);background:var(--surf);
+}
+.panel-head.s1{border-top:3px solid var(--s1)}
+.panel-head.s2{border-top:3px solid var(--s2)}
+.panel-title{font-weight:600;font-size:12.5px}
+.panel-domain{font-size:10.5px;color:var(--muted)}
+.panel-head-info{flex:1;min-width:0}
+
+.search-wrap{flex-shrink:0;padding:7px 10px;border-bottom:1px solid var(--bdr)}
+.search-wrap input{
+  width:100%;background:var(--surf2);border:1px solid var(--bdr);
+  border-radius:5px;padding:5px 9px;color:var(--text);font-size:12px;outline:none;
+}
+.search-wrap input:focus{border-color:var(--accent)}
+.search-wrap input::placeholder{color:var(--muted)}
+
+.sel-hint{
+  flex-shrink:0;padding:6px 12px;font-size:11.5px;display:none;
+  border-bottom:1px solid var(--bdr);
+}
+.sel-hint.s1-hint{background:var(--s1a);color:var(--accent)}
+.sel-hint.s2-hint{background:var(--s2a);color:#7bc4ff}
+
+.prod-list{flex:1;overflow-y:auto;padding:6px}
+.prod-list::-webkit-scrollbar{width:4px}
+.prod-list::-webkit-scrollbar-track{background:transparent}
+.prod-list::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+
+.panel-foot{
+  flex-shrink:0;padding:5px 12px;font-size:11px;color:var(--muted);
+  border-top:1px solid var(--bdr);background:var(--surf);min-height:26px;
+  display:flex;align-items:center;gap:6px;
+}
+
+/* ── Product items ── */
+.prod-item{margin-bottom:2px}
+.prod-hdr{
+  display:flex;align-items:center;gap:7px;padding:6px 8px;
+  cursor:pointer;border-radius:5px;user-select:none;
+  background:var(--surf);transition:background .1s;
+}
+.prod-hdr:hover{background:var(--surf2)}
+.prod-arrow{color:var(--muted);font-size:9px;transition:transform .15s;flex-shrink:0}
+.prod-arrow.open{transform:rotate(90deg)}
+.prod-img{width:26px;height:26px;border-radius:4px;object-fit:cover;flex-shrink:0}
+.prod-img-ph{width:26px;height:26px;border-radius:4px;background:var(--bdr);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px}
+.prod-name{flex:1;font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.prod-badge{font-size:10.5px;color:var(--muted);flex-shrink:0}
+.prod-badge.has-mapped{color:var(--s1)}
+
+.var-list{padding:2px 0 2px 38px;display:none}
+.var-list.open{display:block}
+
+.var-item{
+  display:flex;align-items:center;gap:7px;padding:4px 8px 4px 2px;
+  border-radius:4px;cursor:pointer;margin-bottom:1px;
+}
+.var-item:hover{background:var(--surf2)}
+.var-item.is-selected{background:var(--s1a);outline:1px solid var(--s1)}
+.var-item.is-mapped{opacity:.65}
+.var-item.is-target{background:var(--accenta)}
+.var-dot{width:7px;height:7px;border-radius:50%;background:var(--bdr);flex-shrink:0}
+.var-dot.mapped{background:var(--s1)}
+.var-dot.selected{background:var(--s1);animation:pulse 1.4s infinite}
+.var-dot.target{background:var(--accent)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.var-name{flex:1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.var-meta{font-size:10.5px;color:var(--muted);flex-shrink:0}
+
+/* ── Bottom panel ── */
+.btabs{
+  flex-shrink:0;display:flex;align-items:center;gap:0;
+  border-bottom:1px solid var(--bdr);padding:0 12px;
+}
+.btab{
+  padding:8px 14px;font-size:12px;font-weight:500;cursor:pointer;
+  color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;
+  background:none;border-top:none;border-left:none;border-right:none;
+}
+.btab:hover{color:var(--text)}
+.btab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.btab-actions{margin-left:auto;display:flex;gap:6px;align-items:center}
+
+.tab-pane{flex:1;overflow-y:auto;display:none;padding:6px 10px}
+.tab-pane.active{display:block}
+.tab-pane::-webkit-scrollbar{width:4px}
+.tab-pane::-webkit-scrollbar-track{background:transparent}
+.tab-pane::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+
+/* ── Mapping rows ── */
+.map-row{
+  display:flex;align-items:center;gap:8px;padding:5px 8px;
+  border-radius:5px;margin-bottom:2px;
+  background:var(--surf2);border:1px solid var(--bdr);
+}
+.map-row:hover{border-color:var(--accent)}
+.map-store{flex:1;min-width:0;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-store strong{font-weight:600}
+.map-store.s1{color:var(--accent)}
+.map-store.s2{color:#7bc4ff}
+.map-arr{color:var(--accent);font-size:11px;flex-shrink:0}
+.map-method{font-size:10px;padding:1px 6px;border-radius:10px;flex-shrink:0}
+.map-method.auto{background:var(--accenta);color:var(--accent)}
+.map-method.manual{background:var(--s1a);color:var(--accent)}
+.map-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:2px 4px;border-radius:3px;flex-shrink:0}
+.map-del:hover{color:var(--err);background:rgba(239,68,68,.1)}
+
+/* ── Sync ── */
+.prog-wrap{display:none;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--bdr);flex-shrink:0}
+.prog-track{flex:1;height:6px;background:var(--bdr);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,#1a1a1a,var(--accent));border-radius:3px;transition:width .4s;width:0}
+.prog-label{font-size:11px;color:var(--muted);white-space:nowrap}
+
+.log-entry{padding:3px 8px;border-radius:3px;font-size:11.5px;margin-bottom:2px}
+.log-ok{color:var(--ok)}
+.log-err{color:var(--err)}
+
+/* ── Misc ── */
+.empty-state{padding:24px;text-align:center;color:var(--muted);font-size:12px}
+.spinner{
+  width:11px;height:11px;border:2px solid var(--bdr);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin .6s linear infinite;flex-shrink:0;display:inline-block;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+
+/* ── Toast ── */
+.toast{
+  position:fixed;bottom:20px;right:20px;z-index:999;
+  background:var(--surf3);border:1px solid var(--bdr);
+  border-radius:8px;padding:10px 16px;font-size:12.5px;
+  box-shadow:0 4px 20px rgba(0,0,0,.5);max-width:320px;
+  animation:toast-in .2s ease;
+}
+@keyframes toast-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.toast.ok{border-left:3px solid var(--ok)}
+.toast.err{border-left:3px solid var(--err)}
+.toast.info{border-left:3px solid var(--accent)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="logo-flag">⚡</span> Black<em>Hype</em> Sync</div>
+  <button class="btn btn-ghost" id="btnAutoMatch" onclick="autoMatch()" disabled>⚡ Auto-Match</button>
+  <button class="btn btn-accent" id="btnSync" onclick="startSync()" disabled>▶ Sincronizar</button>
+  <span id="hdrCount" style="font-size:11px;color:rgba(255,255,255,.6)">0 mapeamentos</span>
+</header>
+
+<div class="body-wrap">
+  <div class="stores-row">
+
+    <!-- ── Loja 1 (Navegação) ── -->
+    <div class="store-panel">
+      <div class="panel-head s1">
+        <div class="panel-head-info">
+          <div class="panel-title">Loja 1 — Navegação</div>
+          <div class="panel-domain">{{ store1_domain }}</div>
+        </div>
+        <button class="btn btn-green btn-sm" id="loadBtn1" onclick="loadStore('store1')">Carregar</button>
+      </div>
+      <div class="search-wrap">
+        <input type="search" id="search-store1" placeholder="Buscar produto ou variante..." oninput="filterProducts('store1',this.value)">
+      </div>
+      <div class="sel-hint s1-hint" id="hint-store1"></div>
+      <div class="prod-list" id="list-store1">
+        <div class="empty-state">Clique em "Carregar" para buscar produtos da Loja 1.</div>
+      </div>
+      <div class="panel-foot" id="foot-store1">—</div>
+    </div>
+
+    <!-- ── Loja 2 (Checkout) ── -->
+    <div class="store-panel">
+      <div class="panel-head s2">
+        <div class="panel-head-info">
+          <div class="panel-title">Loja 2 — Checkout</div>
+          <div class="panel-domain">{{ store2_domain }}</div>
+        </div>
+        <button class="btn btn-red btn-sm" id="loadBtn2" onclick="loadStore('store2')">Carregar</button>
+      </div>
+      <div class="search-wrap">
+        <input type="search" id="search-store2" placeholder="Buscar produto ou variante..." oninput="filterProducts('store2',this.value)">
+      </div>
+      <div class="sel-hint s2-hint" id="hint-store2"></div>
+      <div class="prod-list" id="list-store2">
+        <div class="empty-state">Clique em "Carregar" para buscar produtos da Loja 2.</div>
+      </div>
+      <div class="panel-foot" id="foot-store2">—</div>
+    </div>
+
+  </div><!-- /stores-row -->
+
+  <!-- ── Bottom panel ── -->
+  <div class="bottom-panel">
+    <div class="btabs">
+      <button class="btab active" id="tab-btn-mappings" onclick="showTab('mappings')">
+        Mapeamentos (<span id="mapCount">0</span>)
+      </button>
+      <button class="btab" id="tab-btn-sync" onclick="showTab('sync')">Log de Sync</button>
+      <div class="btab-actions">
+        <button class="btn btn-danger btn-sm" onclick="clearMappings()">Limpar todos</button>
+      </div>
+    </div>
+
+    <!-- Mappings tab -->
+    <div class="tab-pane active" id="pane-mappings">
+      <div id="map-list">
+        <div class="empty-state">Nenhum mapeamento. Use Auto-Match ou selecione manualmente nas listas acima.</div>
+      </div>
+    </div>
+
+    <!-- Sync tab -->
+    <div class="tab-pane" id="pane-sync">
+      <div class="prog-wrap" id="progWrap">
+        <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+        <span class="prog-label" id="progLabel">0/0</span>
+      </div>
+      <div id="syncLog"></div>
+    </div>
+  </div>
+
+</div><!-- /body-wrap -->
+
+<script>
+const BASE = "{{ base }}";
+// ── State ──────────────────────────────────────────────────────────────────
+
+const st = {
+  products: { store1: [], store2: [] },
+  mappings: {},
+  loadStatus: { store1: 'idle', store2: 'idle' },
+  selected: null,
+  openProducts: { store1: new Set(), store2: new Set() },
+  loadPollers: { store1: null, store2: null },
+  syncPoller: null,
+};
+
+// ── Fetch helpers ──────────────────────────────────────────────────────────
+
+async function api(path, opts) {
+  const r = await fetch(path, opts || {});
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({ error: r.statusText }));
+    throw new Error(e.error || r.statusText);
+  }
+  return r.json();
+}
+
+function postJson(path, body) {
+  return api(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+}
+
+// ── Load store ─────────────────────────────────────────────────────────────
+
+async function loadStore(store) {
+  if (st.loadStatus[store] === 'loading') return;
+  if (st.loadPollers[store]) clearInterval(st.loadPollers[store]);
+
+  const btn = document.getElementById(store === 'store1' ? 'loadBtn1' : 'loadBtn2');
+  btn.disabled = true;
+  setFoot(store, '<span class="spinner"></span> Carregando...');
+  setList(store, '<div class="empty-state">Buscando produtos...</div>');
+  st.loadStatus[store] = 'loading';
+
+  await postJson(BASE + '/api/store/' + store + '/load').catch(function(e) { toast(e.message, 'err'); });
+
+  st.loadPollers[store] = setInterval(async function() {
+    try {
+      const data = await api(BASE + '/api/store/' + store + '/products');
+      if (data.status === 'ready') {
+        clearInterval(st.loadPollers[store]);
+        st.loadPollers[store] = null;
+        st.products[store] = data.products;
+        st.loadStatus[store] = 'ready';
+        btn.disabled = false;
+        renderProducts(store, data.products, '');
+        setFoot(store, data.products.length + ' produtos • ' + countAllVariants(data.products) + ' variantes');
+        updateAutoMatchBtn();
+      } else if (data.status.startsWith('error')) {
+        clearInterval(st.loadPollers[store]);
+        st.loadPollers[store] = null;
+        st.loadStatus[store] = 'error';
+        btn.disabled = false;
+        setFoot(store, '❌ ' + data.status.replace('error:', ''));
+        toast('Erro ao carregar ' + store + ': ' + data.status.replace('error:', ''), 'err');
+      } else if (data.products && data.products.length > 0) {
+        setFoot(store, '<span class="spinner"></span> ' + data.products.length + ' produtos carregados...');
+      }
+    } catch(e) {
+      clearInterval(st.loadPollers[store]);
+      st.loadPollers[store] = null;
+      btn.disabled = false;
+    }
+  }, 1500);
+}
+
+function countAllVariants(products) {
+  return products.reduce(function(acc, p) { return acc + p.variants.length; }, 0);
+}
+
+function updateAutoMatchBtn() {
+  const both = st.loadStatus.store1 === 'ready' && st.loadStatus.store2 === 'ready';
+  document.getElementById('btnAutoMatch').disabled = !both;
+}
+
+// ── Render products ────────────────────────────────────────────────────────
+
+function renderProducts(store, products, filter) {
+  const q = (filter || '').toLowerCase().trim();
+  const all = products || st.products[store] || [];
+  const filtered = q
+    ? all.filter(function(p) {
+        return p.title.toLowerCase().indexOf(q) >= 0
+          || p.variants.some(function(v) {
+              return v.title.toLowerCase().indexOf(q) >= 0
+                || (v.sku || '').toLowerCase().indexOf(q) >= 0;
+            });
+      })
+    : all;
+
+  if (filtered.length === 0) {
+    setList(store, '<div class="empty-state">' + (q ? 'Sem resultados para "' + esc(filter) + '".' : 'Nenhum produto.') + '</div>');
+    return;
+  }
+
+  const html = filtered.map(function(p) { return buildProduct(store, p); }).join('');
+  setList(store, html);
+}
+
+function buildProduct(store, p) {
+  const mappedS1 = new Set(Object.keys(st.mappings).map(Number));
+  const mappedS2 = new Set(Object.values(st.mappings).map(function(m) { return m.store2_variant_id; }));
+  const isOpen = st.openProducts[store].has(p.id);
+
+  var cnt = 0;
+  p.variants.forEach(function(v) {
+    if (store === 'store1' && mappedS1.has(v.id)) cnt++;
+    if (store === 'store2' && mappedS2.has(v.id)) cnt++;
+  });
+
+  var imgHtml = p.image
+    ? '<img class="prod-img" src="' + esc(p.image) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+    : '<div class="prod-img-ph">📦</div>';
+
+  var badgeHtml = cnt > 0
+    ? '<span class="prod-badge has-mapped">' + cnt + '/' + p.variants.length + ' ✓</span>'
+    : '<span class="prod-badge">' + p.variants.length + '</span>';
+
+  var varsHtml = p.variants.map(function(v) { return buildVariant(store, p, v); }).join('');
+
+  return '<div class="prod-item">'
+    + '<div class="prod-hdr" data-pid="' + p.id + '" data-store="' + store + '" onclick="toggleProd(this)">'
+    + '<span class="prod-arrow' + (isOpen ? ' open' : '') + '">▶</span>'
+    + imgHtml
+    + '<span class="prod-name" title="' + esc(p.title) + '">' + esc(p.title) + '</span>'
+    + badgeHtml
+    + '</div>'
+    + '<div class="var-list' + (isOpen ? ' open' : '') + '">' + varsHtml + '</div>'
+    + '</div>';
+}
+
+function buildVariant(store, p, v) {
+  var mappedS1 = new Set(Object.keys(st.mappings).map(Number));
+  var mappedS2 = new Set(Object.values(st.mappings).map(function(m) { return m.store2_variant_id; }));
+
+  var isMapped = (store === 'store1' && mappedS1.has(v.id)) || (store === 'store2' && mappedS2.has(v.id));
+  var isSelected = st.selected && st.selected.variantId === v.id && store === 'store1';
+  var isTarget = !isSelected && !isMapped && store === 'store2' && st.selected;
+
+  var dotCls = isSelected ? 'selected' : isMapped ? 'mapped' : isTarget ? 'target' : '';
+  var itemCls = isSelected ? 'is-selected' : isMapped ? 'is-mapped' : isTarget ? 'is-target' : '';
+
+  var meta = [];
+  if (v.sku) meta.push(v.sku);
+  if (v.price) meta.push('$' + v.price);
+  var metaHtml = meta.length ? '<span class="var-meta">' + esc(meta.join(' · ')) + '</span>' : '';
+
+  var onclick = store === 'store1'
+    ? 'onVarS1(' + v.id + ',event)'
+    : 'onVarS2(' + v.id + ',event)';
+
+  return '<div class="var-item ' + itemCls + '" data-vid="' + v.id + '" data-pid="' + p.id + '" data-store="' + store + '"'
+    + ' data-vtitle="' + esc(v.title) + '" data-ptitle="' + esc(p.title) + '"'
+    + ' onclick="' + onclick + '">'
+    + '<div class="var-dot ' + dotCls + '"></div>'
+    + '<span class="var-name">' + esc(v.title) + '</span>'
+    + metaHtml
+    + '</div>';
+}
+
+// ── Toggle product ─────────────────────────────────────────────────────────
+
+function toggleProd(hdr) {
+  var store = hdr.dataset.store;
+  var pid = parseInt(hdr.dataset.pid, 10);
+  var list = hdr.nextElementSibling;
+  var arrow = hdr.querySelector('.prod-arrow');
+  var isOpen = list.classList.toggle('open');
+  arrow.classList.toggle('open', isOpen);
+  if (isOpen) st.openProducts[store].add(pid);
+  else st.openProducts[store].delete(pid);
+}
+
+// ── Variant selection / mapping ────────────────────────────────────────────
+
+function onVarS1(vid, e) {
+  e.stopPropagation();
+  var el = e.currentTarget;
+  var variantId = parseInt(el.dataset.vid, 10);
+  var variantTitle = el.dataset.vtitle;
+  var productTitle = el.dataset.ptitle;
+  var productId = parseInt(el.dataset.pid, 10);
+
+  if (st.selected && st.selected.variantId === variantId) {
+    st.selected = null;
+    setHint('store1', '');
+    setHint('store2', '');
+    rerender('store1');
+    rerender('store2');
+    return;
+  }
+  st.selected = { variantId: variantId, variantTitle: variantTitle, productTitle: productTitle, productId: productId };
+  setHint('store1', '✓ Selecionado: <strong>' + esc(productTitle) + ' / ' + esc(variantTitle) + '</strong> &nbsp;<small style="opacity:.6">(clique novamente para cancelar)</small>');
+  setHint('store2', '← Clique na variante correspondente na Loja 2');
+  rerender('store1');
+  rerender('store2');
+}
+
+async function onVarS2(vid, e) {
+  e.stopPropagation();
+  if (!st.selected) {
+    setHint('store2', 'Primeiro selecione uma variante na Loja 1 →');
+    setTimeout(function() { setHint('store2', ''); }, 3000);
+    return;
+  }
+  var el = e.currentTarget;
+  var variantId = parseInt(el.dataset.vid, 10);
+  var body = {
+    store1_variant_id:    st.selected.variantId,
+    store1_product_title: st.selected.productTitle,
+    store1_variant_title: st.selected.variantTitle,
+    store2_variant_id:    variantId,
+    store2_product_title: el.dataset.ptitle,
+    store2_variant_title: el.dataset.vtitle,
+    method: 'manual',
+  };
+  try {
+    await postJson(BASE + '/api/mappings', body);
+    st.mappings[String(st.selected.variantId)] = body;
+    toast(esc(st.selected.variantTitle) + ' → ' + esc(el.dataset.vtitle), 'ok');
+    st.selected = null;
+    setHint('store1', '');
+    setHint('store2', '');
+    renderMappings();
+    rerender('store1');
+    rerender('store2');
+  } catch(err) {
+    toast('Erro: ' + err.message, 'err');
+  }
+}
+
+// ── Re-render helpers ──────────────────────────────────────────────────────
+
+function rerender(store) {
+  var scroll = document.getElementById('list-' + store).scrollTop;
+  var q = document.getElementById('search-' + store).value;
+  renderProducts(store, st.products[store], q);
+  document.getElementById('list-' + store).scrollTop = scroll;
+}
+
+function filterProducts(store, q) {
+  renderProducts(store, st.products[store], q);
+}
+
+function setList(store, html) { document.getElementById('list-' + store).innerHTML = html; }
+function setFoot(store, html) { document.getElementById('foot-' + store).innerHTML = html; }
+function setHint(store, msg) {
+  var el = document.getElementById('hint-' + store);
+  el.innerHTML = msg;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+// ── Auto-match ─────────────────────────────────────────────────────────────
+
+async function autoMatch() {
+  document.getElementById('btnAutoMatch').disabled = true;
+  try {
+    const r = await postJson(BASE + '/api/auto-match');
+    await refreshMappings();
+    rerender('store1');
+    rerender('store2');
+    toast('Auto-Match: ' + r.new + ' novos, ' + r.already + ' já mapeados', r.new > 0 ? 'ok' : 'info');
+  } catch(e) {
+    toast('Erro: ' + e.message, 'err');
+  } finally {
+    document.getElementById('btnAutoMatch').disabled = false;
+  }
+}
+
+// ── Mappings ───────────────────────────────────────────────────────────────
+
+async function refreshMappings() {
+  st.mappings = await api(BASE + '/api/mappings');
+  renderMappings();
+}
+
+function renderMappings() {
+  var count = Object.keys(st.mappings).length;
+  document.getElementById('mapCount').textContent = count;
+  document.getElementById('hdrCount').textContent = count + ' mapeamentos';
+  document.getElementById('btnSync').disabled = count === 0;
+
+  if (count === 0) {
+    document.getElementById('map-list').innerHTML =
+      '<div class="empty-state">Nenhum mapeamento. Use Auto-Match ou selecione manualmente nas listas acima.</div>';
+    return;
+  }
+
+  var html = Object.entries(st.mappings).map(function(pair) {
+    var key = pair[0];
+    var m = pair[1];
+    var methodCls = m.method === 'auto' ? 'auto' : 'manual';
+    var methodLabel = m.method === 'auto' ? 'auto' : 'manual';
+    return '<div class="map-row">'
+      + '<span class="map-store s1" title="' + esc(m.store1_product_title + ' / ' + m.store1_variant_title) + '">'
+      + esc(m.store1_product_title) + ' / <strong>' + esc(m.store1_variant_title) + '</strong></span>'
+      + '<span class="map-arr">→</span>'
+      + '<span class="map-store s2" title="' + esc(m.store2_product_title + ' / ' + m.store2_variant_title) + '">'
+      + esc(m.store2_product_title) + ' / <strong>' + esc(m.store2_variant_title) + '</strong></span>'
+      + '<span class="map-method ' + methodCls + '">' + methodLabel + '</span>'
+      + '<span style="font-size:10px;color:var(--muted)">id:' + m.store2_variant_id + '</span>'
+      + '<button class="map-del" onclick="deleteMapping(\'' + key + '\')" title="Remover">✕</button>'
+      + '</div>';
+  }).join('');
+
+  document.getElementById('map-list').innerHTML = html;
+}
+
+async function deleteMapping(key) {
+  await api(BASE + '/api/mappings/' + key, { method: 'DELETE' });
+  delete st.mappings[key];
+  renderMappings();
+  rerender('store1');
+  rerender('store2');
+}
+
+async function clearMappings() {
+  if (!confirm('Limpar todos os ' + Object.keys(st.mappings).length + ' mapeamentos?')) return;
+  await postJson(BASE + '/api/mappings/clear');
+  st.mappings = {};
+  renderMappings();
+  rerender('store1');
+  rerender('store2');
+  toast('Mapeamentos apagados.', 'info');
+}
+
+// ── Sync ───────────────────────────────────────────────────────────────────
+
+async function startSync() {
+  var count = Object.keys(st.mappings).length;
+  if (!count) { toast('Nenhum mapeamento para sincronizar.', 'err'); return; }
+  if (!confirm('Sincronizar ' + count + ' mapeamentos para a Loja 1?\n\nIsso vai criar/atualizar metafields em produção.')) return;
+
+  showTab('sync');
+  document.getElementById('syncLog').innerHTML = '';
+  document.getElementById('progWrap').style.display = 'flex';
+  document.getElementById('progFill').style.width = '0';
+  document.getElementById('progLabel').textContent = '0/' + count;
+  document.getElementById('btnSync').disabled = true;
+
+  try {
+    await postJson(BASE + '/api/sync');
+  } catch(e) {
+    toast('Erro ao iniciar sync: ' + e.message, 'err');
+    document.getElementById('btnSync').disabled = false;
+    return;
+  }
+
+  if (st.syncPoller) clearInterval(st.syncPoller);
+  st.syncPoller = setInterval(async function() {
+    try {
+      var p = await api(BASE + '/api/sync/progress');
+      var pct = p.total > 0 ? Math.round(p.done / p.total * 100) : 0;
+      document.getElementById('progFill').style.width = pct + '%';
+      document.getElementById('progLabel').textContent = p.done + '/' + p.total + ' (' + pct + '%)';
+
+      var logHtml = p.log.slice().reverse().map(function(entry) {
+        var icon = entry.ok ? '✓' : '✕';
+        var cls  = entry.ok ? 'log-ok' : 'log-err';
+        var detail = entry.action ? ' [' + entry.action + ']' : (entry.msg ? ' — ' + esc(entry.msg) : '');
+        return '<div class="log-entry ' + cls + '">' + icon + ' ' + esc(entry.label) + detail + '</div>';
+      }).join('');
+      document.getElementById('syncLog').innerHTML = logHtml;
+
+      if (p.finished) {
+        clearInterval(st.syncPoller);
+        st.syncPoller = null;
+        document.getElementById('btnSync').disabled = false;
+        var summary = p.errors > 0
+          ? 'Sync concluído com ' + p.errors + ' erros.'
+          : 'Sync concluído com sucesso!';
+        document.getElementById('progLabel').textContent += ' — ' + summary;
+        toast(summary, p.errors > 0 ? 'err' : 'ok');
+      }
+    } catch(e) { /* ignore polling errors */ }
+  }, 800);
+}
+
+// ── Tabs ───────────────────────────────────────────────────────────────────
+
+function showTab(name) {
+  document.querySelectorAll('.btab').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('tab-btn-' + name).classList.add('active');
+  document.getElementById('pane-' + name).classList.add('active');
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+
+function toast(msg, type) {
+  var el = document.createElement('div');
+  el.className = 'toast ' + (type || 'info');
+  el.innerHTML = msg;
+  document.body.appendChild(el);
+  setTimeout(function() {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity .3s';
+    setTimeout(function() { el.remove(); }, 300);
+  }, 3500);
+}
+
+// ── Utils ──────────────────────────────────────────────────────────────────
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+
+refreshMappings();
+</script>
+</body>
+</html>
